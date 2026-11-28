@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:live_ffss_v2/domain/account.dart';
 import 'package:live_ffss_v2/domain/heat.dart';
+import 'package:live_ffss_v2/domain/heat_results.dart';
 import 'package:live_ffss_v2/domain/lane_assignment.dart';
 import 'package:live_ffss_v2/domain/live.dart';
 import 'package:live_ffss_v2/domain/manual_timing.dart';
@@ -148,13 +149,7 @@ EntryLane _entryLane(
   for (final op in validated ? const <OutboxOperation>[] : ops) {
     // Une opération envoyée avant la lecture y est déjà ; après, le site
     // lu est en retard sur elle.
-    final sentAt = op.sentAt;
-    final unread =
-        op.state == OutboxState.pending ||
-        (op.state == OutboxState.sent &&
-            sentAt != null &&
-            !sentAt.isBefore(readAt));
-    if (unread) result = applyChange(result, op.change);
+    if (isUnreadBySite(op, readAt)) result = applyChange(result, op.change);
   }
   final last = ops.lastOrNull;
   return EntryLane(

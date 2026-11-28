@@ -512,6 +512,30 @@ abstract class AppLocalizations {
   /// **'Rafraîchir'**
   String get liveRefresh;
 
+  /// No description provided for @liveUpdatedNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour à l\'instant'**
+  String get liveUpdatedNow;
+
+  /// No description provided for @liveUpdatedSeconds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour il y a {seconds} s'**
+  String liveUpdatedSeconds(int seconds);
+
+  /// No description provided for @liveUpdatedMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mis à jour il y a {minutes} min'**
+  String liveUpdatedMinutes(int minutes);
+
+  /// No description provided for @liveSending.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 saisie en cours d\'envoi} other{{count} saisies en cours d\'envoi}}'**
+  String liveSending(int count);
+
   /// No description provided for @coastalComingSoon.
   ///
   /// In fr, this message translates to:

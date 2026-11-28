@@ -20,7 +20,13 @@ mixin _$LiveView {
  Map<int, LaneAssignment?> get lanes;/// Les résultats de chaque série (`serie/:id`), par id de course puis
 /// d'engagement : une saisie faite depuis l'app (chronos, DQ, forfait) se
 /// montre à tout le monde avant que le juge publie son temps.
- Map<int, Map<int, RaceResult>> get heatResults;
+ Map<int, Map<int, RaceResult>> get heatResults;/// Quand chaque série de [heatResults] a été lue (départ de la requête),
+/// par id de course : une saisie envoyée après n'y est pas encore.
+ Map<int, DateTime> get resultsReadAt;/// Les saisies de ce téléphone pour la compétition, montrées avant que
+/// le site les publie.
+ List<OutboxOperation> get localOps;/// Les séries « En attente » qui se courent déjà (`hasStartEvidence`).
+ Set<int> get started;/// La dernière lecture réussie, affichée dans l'en-tête.
+ DateTime? get updatedAt;
 /// Create a copy of LiveView
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +38,20 @@ $LiveViewCopyWith<LiveView> get copyWith => _$LiveViewCopyWithImpl<LiveView>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as LiveView;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveView&&const DeepCollectionEquality().equals(other.meetings, _this.meetings)&&const DeepCollectionEquality().equals(other.running, _this.running)&&const DeepCollectionEquality().equals(other.recent, _this.recent)&&const DeepCollectionEquality().equals(other.lanes, _this.lanes)&&const DeepCollectionEquality().equals(other.heatResults, _this.heatResults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LiveView&&const DeepCollectionEquality().equals(other.meetings, _this.meetings)&&const DeepCollectionEquality().equals(other.running, _this.running)&&const DeepCollectionEquality().equals(other.recent, _this.recent)&&const DeepCollectionEquality().equals(other.lanes, _this.lanes)&&const DeepCollectionEquality().equals(other.heatResults, _this.heatResults)&&const DeepCollectionEquality().equals(other.resultsReadAt, _this.resultsReadAt)&&const DeepCollectionEquality().equals(other.localOps, _this.localOps)&&const DeepCollectionEquality().equals(other.started, _this.started)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LiveView;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.meetings),const DeepCollectionEquality().hash(_this.running),const DeepCollectionEquality().hash(_this.recent),const DeepCollectionEquality().hash(_this.lanes),const DeepCollectionEquality().hash(_this.heatResults));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.meetings),const DeepCollectionEquality().hash(_this.running),const DeepCollectionEquality().hash(_this.recent),const DeepCollectionEquality().hash(_this.lanes),const DeepCollectionEquality().hash(_this.heatResults),const DeepCollectionEquality().hash(_this.resultsReadAt),const DeepCollectionEquality().hash(_this.localOps),const DeepCollectionEquality().hash(_this.started),_this.updatedAt);
 }
 
 @override
 String toString() {
   final _this = this as LiveView;
-  return 'LiveView(meetings: ${_this.meetings}, running: ${_this.running}, recent: ${_this.recent}, lanes: ${_this.lanes}, heatResults: ${_this.heatResults})';
+  return 'LiveView(meetings: ${_this.meetings}, running: ${_this.running}, recent: ${_this.recent}, lanes: ${_this.lanes}, heatResults: ${_this.heatResults}, resultsReadAt: ${_this.resultsReadAt}, localOps: ${_this.localOps}, started: ${_this.started}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -56,7 +62,7 @@ abstract mixin class $LiveViewCopyWith<$Res>  {
   factory $LiveViewCopyWith(LiveView value, $Res Function(LiveView) _then) = _$LiveViewCopyWithImpl;
 @useResult
 $Res call({
- List<Meeting> meetings, List<LiveEntry> running, List<LiveEntry> recent, Map<int, LaneAssignment?> lanes, Map<int, Map<int, RaceResult>> heatResults
+ List<Meeting> meetings, List<LiveEntry> running, List<LiveEntry> recent, Map<int, LaneAssignment?> lanes, Map<int, Map<int, RaceResult>> heatResults, Map<int, DateTime> resultsReadAt, List<OutboxOperation> localOps, Set<int> started, DateTime? updatedAt
 });
 
 
@@ -73,14 +79,18 @@ class _$LiveViewCopyWithImpl<$Res>
 
 /// Create a copy of LiveView
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? meetings = null,Object? running = null,Object? recent = null,Object? lanes = null,Object? heatResults = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? meetings = null,Object? running = null,Object? recent = null,Object? lanes = null,Object? heatResults = null,Object? resultsReadAt = null,Object? localOps = null,Object? started = null,Object? updatedAt = freezed,}) {
   return _then(LiveView(
 meetings: null == meetings ? _self.meetings : meetings // ignore: cast_nullable_to_non_nullable
 as List<Meeting>,running: null == running ? _self.running : running // ignore: cast_nullable_to_non_nullable
 as List<LiveEntry>,recent: null == recent ? _self.recent : recent // ignore: cast_nullable_to_non_nullable
 as List<LiveEntry>,lanes: null == lanes ? _self.lanes : lanes // ignore: cast_nullable_to_non_nullable
 as Map<int, LaneAssignment?>,heatResults: null == heatResults ? _self.heatResults : heatResults // ignore: cast_nullable_to_non_nullable
-as Map<int, Map<int, RaceResult>>,
+as Map<int, Map<int, RaceResult>>,resultsReadAt: null == resultsReadAt ? _self.resultsReadAt : resultsReadAt // ignore: cast_nullable_to_non_nullable
+as Map<int, DateTime>,localOps: null == localOps ? _self.localOps : localOps // ignore: cast_nullable_to_non_nullable
+as List<OutboxOperation>,started: null == started ? _self.started : started // ignore: cast_nullable_to_non_nullable
+as Set<int>,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -165,10 +175,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults,  Map<int, DateTime> resultsReadAt,  List<OutboxOperation> localOps,  Set<int> started,  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LiveView() when $default != null:
-return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults);case _:
+return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults,_that.resultsReadAt,_that.localOps,_that.started,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -186,10 +196,10 @@ return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heat
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults,  Map<int, DateTime> resultsReadAt,  List<OutboxOperation> localOps,  Set<int> started,  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _LiveView():
-return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults);case _:
+return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults,_that.resultsReadAt,_that.localOps,_that.started,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +216,10 @@ return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heat
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Meeting> meetings,  List<LiveEntry> running,  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes,  Map<int, Map<int, RaceResult>> heatResults,  Map<int, DateTime> resultsReadAt,  List<OutboxOperation> localOps,  Set<int> started,  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LiveView() when $default != null:
-return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults);case _:
+return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heatResults,_that.resultsReadAt,_that.localOps,_that.started,_that.updatedAt);case _:
   return null;
 
 }
@@ -221,7 +231,7 @@ return $default(_that.meetings,_that.running,_that.recent,_that.lanes,_that.heat
 
 
 class _LiveView extends LiveView {
-  const _LiveView({required  List<Meeting> meetings, required  List<LiveEntry> running, required  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes = const <int, LaneAssignment?>{},  Map<int, Map<int, RaceResult>> heatResults = const <int, Map<int, RaceResult>>{}}): _meetings = meetings,_running = running,_recent = recent,_lanes = lanes,_heatResults = heatResults,super._();
+  const _LiveView({required  List<Meeting> meetings, required  List<LiveEntry> running, required  List<LiveEntry> recent,  Map<int, LaneAssignment?> lanes = const <int, LaneAssignment?>{},  Map<int, Map<int, RaceResult>> heatResults = const <int, Map<int, RaceResult>>{},  Map<int, DateTime> resultsReadAt = const <int, DateTime>{},  List<OutboxOperation> localOps = const <OutboxOperation>[],  Set<int> started = const <int>{}, this.updatedAt}): _meetings = meetings,_running = running,_recent = recent,_lanes = lanes,_heatResults = heatResults,_resultsReadAt = resultsReadAt,_localOps = localOps,_started = started,super._();
   
 
  final  List<Meeting> _meetings;
@@ -269,6 +279,39 @@ class _LiveView extends LiveView {
   return EqualUnmodifiableMapView(_heatResults);
 }
 
+/// Quand chaque série de [heatResults] a été lue (départ de la requête),
+/// par id de course : une saisie envoyée après n'y est pas encore.
+ final  Map<int, DateTime> _resultsReadAt;
+/// Quand chaque série de [heatResults] a été lue (départ de la requête),
+/// par id de course : une saisie envoyée après n'y est pas encore.
+@override@JsonKey() Map<int, DateTime> get resultsReadAt {
+  if (_resultsReadAt is EqualUnmodifiableMapView) return _resultsReadAt;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_resultsReadAt);
+}
+
+/// Les saisies de ce téléphone pour la compétition, montrées avant que
+/// le site les publie.
+ final  List<OutboxOperation> _localOps;
+/// Les saisies de ce téléphone pour la compétition, montrées avant que
+/// le site les publie.
+@override@JsonKey() List<OutboxOperation> get localOps {
+  if (_localOps is EqualUnmodifiableListView) return _localOps;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_localOps);
+}
+
+/// Les séries « En attente » qui se courent déjà (`hasStartEvidence`).
+ final  Set<int> _started;
+/// Les séries « En attente » qui se courent déjà (`hasStartEvidence`).
+@override@JsonKey() Set<int> get started {
+  if (_started is EqualUnmodifiableSetView) return _started;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_started);
+}
+
+/// La dernière lecture réussie, affichée dans l'en-tête.
+@override final  DateTime? updatedAt;
 
 /// Create a copy of LiveView
 /// with the given fields replaced by the non-null parameter values.
@@ -280,18 +323,18 @@ _$LiveViewCopyWith<_LiveView> get copyWith => __$LiveViewCopyWithImpl<_LiveView>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveView&&const DeepCollectionEquality().equals(other.meetings, _meetings)&&const DeepCollectionEquality().equals(other.running, _running)&&const DeepCollectionEquality().equals(other.recent, _recent)&&const DeepCollectionEquality().equals(other.lanes, _lanes)&&const DeepCollectionEquality().equals(other.heatResults, _heatResults));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LiveView&&const DeepCollectionEquality().equals(other.meetings, _meetings)&&const DeepCollectionEquality().equals(other.running, _running)&&const DeepCollectionEquality().equals(other.recent, _recent)&&const DeepCollectionEquality().equals(other.lanes, _lanes)&&const DeepCollectionEquality().equals(other.heatResults, _heatResults)&&const DeepCollectionEquality().equals(other.resultsReadAt, _resultsReadAt)&&const DeepCollectionEquality().equals(other.localOps, _localOps)&&const DeepCollectionEquality().equals(other.started, _started)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_meetings),const DeepCollectionEquality().hash(_running),const DeepCollectionEquality().hash(_recent),const DeepCollectionEquality().hash(_lanes),const DeepCollectionEquality().hash(_heatResults));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_meetings),const DeepCollectionEquality().hash(_running),const DeepCollectionEquality().hash(_recent),const DeepCollectionEquality().hash(_lanes),const DeepCollectionEquality().hash(_heatResults),const DeepCollectionEquality().hash(_resultsReadAt),const DeepCollectionEquality().hash(_localOps),const DeepCollectionEquality().hash(_started),updatedAt);
 }
 
 @override
 String toString() {
-    return 'LiveView(meetings: $meetings, running: $running, recent: $recent, lanes: $lanes, heatResults: $heatResults)';
+    return 'LiveView(meetings: $meetings, running: $running, recent: $recent, lanes: $lanes, heatResults: $heatResults, resultsReadAt: $resultsReadAt, localOps: $localOps, started: $started, updatedAt: $updatedAt)';
 }
 
 
@@ -302,7 +345,7 @@ abstract mixin class _$LiveViewCopyWith<$Res> implements $LiveViewCopyWith<$Res>
   factory _$LiveViewCopyWith(_LiveView value, $Res Function(_LiveView) _then) = __$LiveViewCopyWithImpl;
 @override @useResult
 $Res call({
- List<Meeting> meetings, List<LiveEntry> running, List<LiveEntry> recent, Map<int, LaneAssignment?> lanes, Map<int, Map<int, RaceResult>> heatResults
+ List<Meeting> meetings, List<LiveEntry> running, List<LiveEntry> recent, Map<int, LaneAssignment?> lanes, Map<int, Map<int, RaceResult>> heatResults, Map<int, DateTime> resultsReadAt, List<OutboxOperation> localOps, Set<int> started, DateTime? updatedAt
 });
 
 
@@ -319,14 +362,18 @@ class __$LiveViewCopyWithImpl<$Res>
 
 /// Create a copy of LiveView
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? meetings = null,Object? running = null,Object? recent = null,Object? lanes = null,Object? heatResults = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? meetings = null,Object? running = null,Object? recent = null,Object? lanes = null,Object? heatResults = null,Object? resultsReadAt = null,Object? localOps = null,Object? started = null,Object? updatedAt = freezed,}) {
   return _then(_LiveView(
 meetings: null == meetings ? _self._meetings : meetings // ignore: cast_nullable_to_non_nullable
 as List<Meeting>,running: null == running ? _self._running : running // ignore: cast_nullable_to_non_nullable
 as List<LiveEntry>,recent: null == recent ? _self._recent : recent // ignore: cast_nullable_to_non_nullable
 as List<LiveEntry>,lanes: null == lanes ? _self._lanes : lanes // ignore: cast_nullable_to_non_nullable
 as Map<int, LaneAssignment?>,heatResults: null == heatResults ? _self._heatResults : heatResults // ignore: cast_nullable_to_non_nullable
-as Map<int, Map<int, RaceResult>>,
+as Map<int, Map<int, RaceResult>>,resultsReadAt: null == resultsReadAt ? _self._resultsReadAt : resultsReadAt // ignore: cast_nullable_to_non_nullable
+as Map<int, DateTime>,localOps: null == localOps ? _self._localOps : localOps // ignore: cast_nullable_to_non_nullable
+as List<OutboxOperation>,started: null == started ? _self._started : started // ignore: cast_nullable_to_non_nullable
+as Set<int>,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

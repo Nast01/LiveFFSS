@@ -237,6 +237,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get liveRefresh => 'Refresh';
 
   @override
+  String get liveUpdatedNow => 'Updated just now';
+
+  @override
+  String liveUpdatedSeconds(int seconds) {
+    return 'Updated $seconds s ago';
+  }
+
+  @override
+  String liveUpdatedMinutes(int minutes) {
+    return 'Updated $minutes min ago';
+  }
+
+  @override
+  String liveSending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries being sent',
+      one: '1 entry being sent',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get coastalComingSoon => 'Coastal: coming soon';
 
   @override

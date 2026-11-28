@@ -18,6 +18,8 @@ class LiveHeatCard extends StatelessWidget {
     required this.lanes,
     required this.lanesRead,
     this.manualTimes = const {},
+    this.started = false,
+    this.sending = 0,
     required this.onOpen,
     this.onEnter,
     this.follows = const Follows(),
@@ -37,6 +39,12 @@ class LiveHeatCard extends StatelessWidget {
 
   /// Le temps manuel des places sans temps du juge, par id de place.
   final Map<int, ManualTime> manualTimes;
+
+  /// Une série « En attente » qui se court déjà (`LiveView.isStarted`).
+  final bool started;
+
+  /// Les saisies de ce téléphone sur la série encore en file d'envoi.
+  final int sending;
   final VoidCallback onOpen;
 
   /// « Saisir », pour un officiel de la compétition ; nul sinon.
@@ -92,7 +100,7 @@ class LiveHeatCard extends StatelessWidget {
                       onPressed: onEnter,
                       child: Text(l10n.enterResults),
                     ),
-                  _HeatBadge(heat: heat),
+                  _HeatBadge(heat: heat, started: started),
                 ],
               ),
             ),
@@ -131,6 +139,17 @@ class LiveHeatCard extends StatelessWidget {
               ),
             ),
           if (body == LiveCardBody.results) ..._results(),
+          if (sending > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+              child: Text(
+                l10n.liveSending(sending),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -156,14 +175,18 @@ class LiveHeatCard extends StatelessWidget {
 }
 
 class _HeatBadge extends StatelessWidget {
-  const _HeatBadge({required this.heat});
+  const _HeatBadge({required this.heat, required this.started});
 
   final Heat heat;
+  final bool started;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (label, background, foreground) = switch (liveBadge(heat)) {
+    final (label, background, foreground) = switch (liveBadge(
+      heat,
+      running: started,
+    )) {
       LiveBadge.live => (l10n.liveBadge, AppColors.red, Colors.white),
       LiveBadge.marshalling => (
         l10n.liveMarshalling,

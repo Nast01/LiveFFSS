@@ -81,13 +81,37 @@ LiveCardBody liveCardBody(
 enum LiveBadge { live, marshalling, provisional, validated }
 
 /// Une série qui se court garde son badge même avec des résultats : le
-/// bandeau de validation dit déjà qu'ils sont temporaires.
-LiveBadge liveBadge(Heat heat) => switch (heat.status) {
+/// bandeau de validation dit déjà qu'ils sont temporaires. [running] : une
+/// série « En attente » que le Live montre en cours (`LiveView.isStarted`).
+LiveBadge liveBadge(Heat heat, {bool running = false}) => switch (heat.status) {
   RunStatus.inProgress => LiveBadge.live,
+  RunStatus.waiting when running => LiveBadge.live,
   RunStatus.marshalling => LiveBadge.marshalling,
   _ when isProvisional(heat) => LiveBadge.provisional,
   _ => LiveBadge.validated,
 };
+
+/// Au-delà, les données affichées ont manqué trois tours de la boucle
+/// rapide : la connexion a sans doute lâché.
+const Duration liveStaleAfter = Duration(seconds: 60);
+
+/// « Mis à jour il y a 12 s » ; nul avant toute lecture.
+String? liveUpdatedLabel(
+  DateTime? updatedAt,
+  DateTime now,
+  AppLocalizations l10n,
+) {
+  if (updatedAt == null) return null;
+  final age = now.difference(updatedAt);
+  if (age.inSeconds < 5) return l10n.liveUpdatedNow;
+  if (age.inMinutes < 1) return l10n.liveUpdatedSeconds(age.inSeconds);
+  return l10n.liveUpdatedMinutes(age.inMinutes);
+}
+
+/// Vrai quand les données ont plus de [liveStaleAfter] : l'en-tête le
+/// signale.
+bool liveIsStale(DateTime? updatedAt, DateTime now) =>
+    updatedAt != null && now.difference(updatedAt) > liveStaleAfter;
 
 /// Le bandeau « en attente de validation » ne vaut que sur des résultats.
 bool livePendingBanner(Heat heat, LiveCardBody body) =>

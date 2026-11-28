@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:live_ffss_v2/core/errors/app_exception.dart';
 import 'package:live_ffss_v2/core/l10n/gen/app_localizations.dart';
+import 'package:live_ffss_v2/core/providers.dart';
 import 'package:live_ffss_v2/core/router/app_router.dart';
 import 'package:live_ffss_v2/core/theme/app_colors.dart';
 import 'package:live_ffss_v2/domain/discipline.dart';
@@ -51,6 +54,14 @@ class _LivePageState extends ConsumerState<LivePage> {
               l10n.liveTitle,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
+            if (flatWater)
+              _UpdatedAgo(
+                updatedAt: ref.watch(
+                  liveProvider(
+                    competition.id,
+                  ).select((s) => s.value?.updatedAt),
+                ),
+              ),
           ],
         ),
         actions: [
@@ -148,6 +159,8 @@ class _LiveBody extends ConsumerWidget {
       lanes: value.lanesOf(entry.heat),
       lanesRead: value.lanesReadFor(entry.heat),
       manualTimes: value.manualTimesOf(entry.heat),
+      started: value.isStarted(entry.heat),
+      sending: value.sendingCount(entry.heat),
       onOpen: () => context.go(Routes.liveItem(competitionId, entry.item.id)),
       onEnter: canEnter && canEnterHeat(entry.heat)
           ? () => context.go(
@@ -225,6 +238,50 @@ class _LiveBody extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// « Mis à jour il y a 12 s », recalculé chaque seconde, en orange quand les
+/// données vieillissent : le spectateur voit si le direct suit.
+class _UpdatedAgo extends ConsumerStatefulWidget {
+  const _UpdatedAgo({required this.updatedAt});
+
+  final DateTime? updatedAt;
+
+  @override
+  ConsumerState<_UpdatedAgo> createState() => _UpdatedAgoState();
+}
+
+class _UpdatedAgoState extends ConsumerState<_UpdatedAgo> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final now = ref.read(clockProvider)();
+    final label = liveUpdatedLabel(widget.updatedAt, now, l10n);
+    if (label == null) return const SizedBox.shrink();
+    final stale = liveIsStale(widget.updatedAt, now);
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 11,
+        fontWeight: stale ? FontWeight.w700 : FontWeight.normal,
+        color: stale ? AppColors.staleOnNavy : Colors.white70,
       ),
     );
   }

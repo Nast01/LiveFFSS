@@ -4,6 +4,7 @@ import 'package:live_ffss_v2/domain/heat_results.dart';
 import 'package:live_ffss_v2/domain/lane_assignment.dart';
 import 'package:live_ffss_v2/domain/manual_timing.dart';
 import 'package:live_ffss_v2/domain/meeting.dart';
+import 'package:live_ffss_v2/domain/race_result.dart';
 import 'package:live_ffss_v2/domain/run_status.dart';
 
 part 'live.freezed.dart';
@@ -41,29 +42,99 @@ List<LiveEntry> _entries(List<Meeting> meetings) => [
 /// L'heure est une date complète (le mapper place la série sur le jour de sa
 /// réunion) : le tri tient donc sur plusieurs jours. Une série terminée sans
 /// série FFSS n'a pas de résultats à montrer.
+///
+/// [started] : les séries « En attente » où un temps, une DQ ou un forfait
+/// est déjà publié (`hasStartEvidence`) : le bureau ne les a pas passées en
+/// cours, mais elles se courent. Une telle série est en cours tant qu'aucune
+/// série plus loin dans le programme n'a commencé, courue ensuite.
 ({List<LiveEntry> running, List<LiveEntry> recent}) liveSelection(
-  List<Meeting> meetings,
-) {
+  List<Meeting> meetings, {
+  Set<int> started = const {},
+}) {
   final entries = _entries(meetings);
   final order = {
     for (var i = 0; i < entries.length; i++) entries[i].heat.id: i,
   };
+  final lastBegun = _lastBegun(entries, started);
+  bool isStarted(LiveEntry e) =>
+      e.heat.status == RunStatus.waiting &&
+      e.heat.seriesId != null &&
+      started.contains(e.heat.id);
 
   final running = [
     for (final entry in entries)
       if (entry.heat.status == RunStatus.marshalling ||
-          entry.heat.status == RunStatus.inProgress)
+          entry.heat.status == RunStatus.inProgress ||
+          (isStarted(entry) && order[entry.heat.id] == lastBegun))
         entry,
   ]..sort((a, b) => _compareStart(a, b, order, descending: false));
 
   final recent = [
     for (final entry in entries)
-      if (entry.heat.status == RunStatus.finished &&
-          entry.heat.seriesId != null)
+      if ((entry.heat.status == RunStatus.finished &&
+              entry.heat.seriesId != null) ||
+          (isStarted(entry) && order[entry.heat.id] != lastBegun))
         entry,
   ]..sort((a, b) => _compareStart(a, b, order, descending: true));
 
   return (running: running, recent: recent.take(liveRecentLimit).toList());
+}
+
+/// La place, dans le programme, de la dernière série commencée : en cours,
+/// courue, ou déduite commencée ([started]). -1 si aucune.
+int _lastBegun(List<LiveEntry> entries, Set<int> started) {
+  var last = -1;
+  for (var i = 0; i < entries.length; i++) {
+    final heat = entries[i].heat;
+    // La chambre d'appel n'en est pas : le bureau y appelle souvent la série
+    // suivante pendant que la précédente se court encore.
+    if (heat.status == RunStatus.inProgress ||
+        heat.status == RunStatus.finished ||
+        started.contains(heat.id)) {
+      last = i;
+    }
+  }
+  return last;
+}
+
+/// Combien de séries « En attente » la boucle rapide surveille au-delà de la
+/// dernière commencée : celle qui suit, et la suivante si le bureau en saute
+/// une.
+const int liveStartWatch = 2;
+
+/// Les séries « En attente » à surveiller (option D) : les [count] premières
+/// après la dernière série commencée, qui ont une série FFSS où lire.
+List<LiveEntry> startCandidates(
+  List<Meeting> meetings,
+  Set<int> started, {
+  int count = liveStartWatch,
+}) {
+  final entries = _entries(meetings);
+  return [
+    for (final entry in entries.skip(_lastBegun(entries, started) + 1))
+      if (entry.heat.status == RunStatus.waiting &&
+          entry.heat.seriesId != null &&
+          !started.contains(entry.heat.id))
+        entry,
+  ].take(count).toList();
+}
+
+/// Vrai quand une ligne de la série porte un chrono, un temps du juge, une
+/// DQ ou un forfait : la série se court. Un statut « OK » seul ne dit rien.
+bool hasStartEvidence(Map<int, RaceResult> results) => results.values.any(
+  (r) =>
+      r.chronos.any((c) => c != null) ||
+      (r.time ?? 0) > 0 ||
+      r.status == statusDisqualified ||
+      r.status == statusForfeit,
+);
+
+/// Vrai quand chaque place occupée de la série a son issue publiée par le
+/// site ([lanes], complétées par `withHeatResults` sans saisie locale) : la
+/// boucle rapide peut la laisser.
+bool isHeatSettled(List<LaneAssignment> lanes) {
+  final occupied = lanes.where((l) => !l.isEmpty).toList();
+  return occupied.isNotEmpty && occupied.every(hasLaneOutcome);
 }
 
 /// Une série sans heure passe en fin dans les deux sens. À heure égale,

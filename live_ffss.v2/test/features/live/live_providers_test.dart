@@ -11,16 +11,46 @@ import 'package:live_ffss_v2/domain/competition_roles.dart';
 import 'package:live_ffss_v2/domain/heat.dart';
 import 'package:live_ffss_v2/domain/lane_assignment.dart';
 import 'package:live_ffss_v2/domain/meeting.dart';
+import 'package:live_ffss_v2/domain/outbox.dart';
 import 'package:live_ffss_v2/domain/programme.dart';
 import 'package:live_ffss_v2/domain/race_result.dart';
 import 'package:live_ffss_v2/domain/run_status.dart';
 import 'package:live_ffss_v2/features/auth/competition_roles.dart';
 import 'package:live_ffss_v2/features/live/live_providers.dart';
+import 'package:live_ffss_v2/features/officiel/outbox_service.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockMeetingRepository extends Mock implements MeetingRepository {}
 
 class _MockResultRepository extends Mock implements ResultRepository {}
+
+/// Une saisie en file sur la série 101 (course 1) de la compétition 1453.
+OutboxOperation _op(
+  String id, {
+  required int placeId,
+  required int entryId,
+  required List<int?> chronos,
+}) => OutboxOperation(
+  id: id,
+  account: 'officiel',
+  competitionId: 1453,
+  placeId: placeId,
+  seriesId: 101,
+  entryId: entryId,
+  change: ResultChange(chronos: chronos),
+);
+
+/// La file d'envoi sans envoi : celle que le test lui donne.
+class _FakeOutbox extends OutboxService {
+  _FakeOutbox(this._initial);
+
+  final List<OutboxOperation> _initial;
+
+  @override
+  List<OutboxOperation> build() => _initial;
+
+  void set(List<OutboxOperation> queue) => state = queue;
+}
 
 void main() {
   const competitionId = 1453;
@@ -75,12 +105,16 @@ void main() {
   );
 
   late int roleReads;
+  late _FakeOutbox outbox;
+  late DateTime Function() now;
 
   // Les rôles échouent à la première lecture, puis donnent un officiel.
   ProviderContainer container() => ProviderContainer(
     overrides: [
       meetingRepositoryProvider.overrideWithValue(repository),
       resultRepositoryProvider.overrideWithValue(results),
+      outboxProvider.overrideWith(() => outbox),
+      clockProvider.overrideWithValue(() => now()),
       competitionRolesProvider.overrideWith((ref, id) async {
         if (++roleReads == 1) throw const NetworkException('hors ligne');
         return const CompetitionRoles(roles: ['officiel']);
@@ -113,6 +147,8 @@ void main() {
     };
     laneRequests = [];
     roleReads = 0;
+    outbox = _FakeOutbox(const []);
+    now = () => DateTime(2026, 3, 27, 10);
     when(
       () => repository.getProgramme(any()),
     ).thenAnswer((_) async => programme());
@@ -160,7 +196,7 @@ void main() {
       });
     });
 
-    test('les séries suivent la cadence de leurs places', () {
+    test('la boucle rapide relit les séries chaudes toutes les 20 s', () {
       fakeAsync((async) {
         final c = container();
         listen(c);
@@ -168,10 +204,172 @@ void main() {
         verify(() => results.getHeatResults(101)).called(1);
         verify(() => results.getHeatResults(102)).called(1);
 
-        async.elapse(liveRefresh);
+        // La série 1 se court, la série 2 attend encore ses résultats.
+        async.elapse(liveFastRefresh);
+        verify(() => results.getHeatResults(101)).called(1);
+        verify(() => results.getHeatResults(102)).called(1);
+        // La série 3, en attente, est surveillée (option D).
+        verify(() => results.getHeatResults(103)).called(1);
+
+        c.dispose();
+      });
+    });
+
+    test('une série dont tout est publié ne se relit que toutes les 2 min', () {
+      fakeAsync((async) {
+        final start = DateTime(2026, 3, 27, 10);
+        now = () => start.add(async.elapsed);
+        lanes[21] = lane(
+          21,
+          1,
+          'Chloé',
+        ).copyWith(performance: const Performance(time: "00'40\"00"));
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+        verify(() => results.getHeatResults(102)).called(1);
+
+        async.elapse(liveFastRefresh * 3);
+        verifyNever(() => results.getHeatResults(102));
+
+        async.elapse(liveSettledRefresh - liveFastRefresh * 3);
+        verify(() => results.getHeatResults(102)).called(1);
+
+        c.dispose();
+      });
+    });
+
+    test('une saisie de ce téléphone se montre avant son envoi', () {
+      fakeAsync((async) {
+        outbox = _FakeOutbox([
+          _op('a', placeId: 12, entryId: 512, chronos: [3300, 3310, null]),
+        ]);
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+
+        final live = view(c);
+        expect(live.manualTimesOf(heats[0])[12]!.hundredths, 3305);
+        expect(live.sendingCount(heats[0]), 1);
+
+        c.dispose();
+      });
+    });
+
+    test('le site passe devant la saisie de ce téléphone', () {
+      fakeAsync((async) {
+        when(() => results.getHeatResults(101)).thenAnswer(
+          (_) async => {
+            512: const RaceResult(
+              seriesId: 101,
+              entryId: 512,
+              status: statusDisqualified,
+              complement: '12',
+            ),
+          },
+        );
+        outbox = _FakeOutbox([
+          _op('a', placeId: 12, entryId: 512, chronos: [3300, 3310, null]),
+        ]);
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+
+        final live = view(c);
+        final bea = live.lanesOf(heats[0]).singleWhere((l) => l.id == 12);
+        expect(bea.performance?.isDisqualified, isTrue);
+        expect(live.manualTimesOf(heats[0]), isEmpty);
+
+        c.dispose();
+      });
+    });
+
+    test('une saisie ajoutée se montre tout de suite', () {
+      fakeAsync((async) {
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+        expect(view(c).manualTimesOf(heats[0]), isEmpty);
+
+        outbox.set([
+          _op('a', placeId: 12, entryId: 512, chronos: [3300, null, null]),
+        ]);
+        expect(view(c).manualTimesOf(heats[0])[12]!.hundredths, 3300);
+
+        c.dispose();
+      });
+    });
+
+    test('une saisie qui part fait relire sa série sans attendre', () {
+      fakeAsync((async) {
+        final pending = _op(
+          'a',
+          placeId: 12,
+          entryId: 512,
+          chronos: [3300, null, null],
+        );
+        outbox = _FakeOutbox([pending]);
+        final c = container();
+        listen(c);
         async.flushMicrotasks();
         verify(() => results.getHeatResults(101)).called(1);
-        verifyNever(() => results.getHeatResults(102));
+
+        outbox.set([pending.copyWith(state: OutboxState.sent, sentAt: now())]);
+        async.flushMicrotasks();
+        verify(() => results.getHeatResults(101)).called(1);
+
+        c.dispose();
+      });
+    });
+
+    test('une série en attente où un temps paraît passe en cours', () {
+      fakeAsync((async) {
+        when(() => results.getHeatResults(103)).thenAnswer(
+          (_) async => {
+            531: const RaceResult(
+              seriesId: 103,
+              entryId: 531,
+              chronos: [4100, null, null],
+            ),
+          },
+        );
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+        expect(view(c).running.map((e) => e.heat.id), [1]);
+
+        async.elapse(liveFastRefresh);
+        final live = view(c);
+        expect(live.running.map((e) => e.heat.id), [1, 3]);
+        expect(live.isStarted(heats[2]), isTrue);
+        expect(live.lanesReadFor(heats[2]), isTrue);
+        expect(live.manualTimesOf(heats[2])[31]!.hundredths, 4100);
+
+        // Le programme relu ne la fait pas sortir : le bureau ne bouge pas.
+        async.elapse(liveRefresh);
+        expect(view(c).running.map((e) => e.heat.id), [1, 3]);
+
+        c.dispose();
+      });
+    });
+
+    test("l'heure de mise à jour suit la dernière lecture réussie", () {
+      fakeAsync((async) {
+        final start = DateTime(2026, 3, 27, 10);
+        now = () => start.add(async.elapsed);
+        final c = container();
+        listen(c);
+        async.flushMicrotasks();
+        expect(view(c).updatedAt, start);
+
+        async.elapse(liveFastRefresh);
+        expect(view(c).updatedAt, start.add(liveFastRefresh));
+
+        when(
+          () => results.getHeatResults(any()),
+        ).thenThrow(const NetworkException('hors ligne'));
+        async.elapse(liveFastRefresh);
+        expect(view(c).updatedAt, start.add(liveFastRefresh));
 
         c.dispose();
       });
@@ -641,9 +839,13 @@ void main() {
       listen(c);
       async.flushMicrotasks();
 
+      // Hors ligne : la boucle rapide échoue aussi, et ne cache pas l'erreur.
       when(
         () => repository.getProgramme(any()),
       ).thenAnswer((_) async => throw const NetworkException('hors ligne'));
+      when(
+        () => results.getHeatResults(any()),
+      ).thenThrow(const NetworkException('hors ligne'));
       async.elapse(liveRefresh);
       async.flushMicrotasks();
 
