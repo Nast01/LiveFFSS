@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:live_ffss_v2/core/l10n/gen/app_localizations.dart';
 import 'package:live_ffss_v2/domain/heat.dart';
+import 'package:live_ffss_v2/domain/heat_results.dart';
 import 'package:live_ffss_v2/domain/lane_assignment.dart';
 import 'package:live_ffss_v2/domain/meeting.dart';
 import 'package:live_ffss_v2/domain/programme.dart';
@@ -67,22 +68,29 @@ String collapsedProgression(Progression progression, AppLocalizations l10n) {
   );
 }
 
-/// Le temps d'une place, ou le statut publié quand elle n'a pas de temps
-/// valable (« DSQ », « Abandon »). Un forfait sans résultat publié le dit :
-/// sans cela, sa ligne ressemblerait à celle d'un nageur pas encore parti.
+/// Ce qu'une place affiche : « DQ 12 », « Forfait » ou son temps. Rien
+/// d'autre : un temps manquant sans DQ ni forfait explicites ne montre
+/// rien, quel que soit le statut publié (décision du 2026-11-28).
 String? performanceText(LaneAssignment lane, AppLocalizations l10n) {
   final performance = lane.performance;
-  final text = performance == null
-      ? null
-      : performance.isOk
-      ? performance.time?.trim()
-      : [
-          performance.statusLabel?.trim(),
-          performance.disqualificationCode,
-        ].where((part) => part != null && part.isNotEmpty).join(' ');
-  if (text != null && text.isNotEmpty) return text;
-  return lane.forfeit == true ? l10n.forfeit : null;
+  if (performance != null && performance.isExplicitDisqualification) {
+    return [
+      'DQ',
+      performance.disqualificationCode?.trim(),
+    ].where((part) => part != null && part.isNotEmpty).join(' ');
+  }
+  if (isLaneForfeit(lane)) return l10n.forfeit;
+  if (performance != null && performance.hasTime) {
+    return performance.time?.trim() ??
+        ffssTimeLabel(performance.timeHundredths!);
+  }
+  return null;
 }
+
+/// Une DQ ou un forfait : la ligne les montre en rouge.
+bool isLaneAnomaly(LaneAssignment lane) =>
+    isLaneForfeit(lane) ||
+    (lane.performance?.isExplicitDisqualification ?? false);
 
 /// « Programme · sam. 28 · Réunion 2 - Finales ».
 String itemBreadcrumb(Meeting meeting, AppLocalizations l10n, String locale) =>

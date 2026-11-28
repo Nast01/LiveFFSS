@@ -32,6 +32,58 @@ void main() {
   LaneAssignment completed(LaneAssignment lane, RaceResult result) =>
       withHeatResults([lane], {501: result}).single;
 
+  group('hasLaneOutcome', () {
+    test('un temps, une DQ ou un forfait explicites', () {
+      expect(
+        hasLaneOutcome(lane(performance: const Performance(timeHundredths: 1))),
+        isTrue,
+      );
+      expect(
+        hasLaneOutcome(
+          lane(performance: const Performance(isDisqualified: true)),
+        ),
+        isTrue,
+      );
+      expect(hasLaneOutcome(lane(forfeit: true)), isTrue);
+    });
+
+    test('un autre statut sans temps ne dit rien', () {
+      expect(
+        hasLaneOutcome(
+          lane(performance: const Performance(statusLabel: 'F/DQ')),
+        ),
+        isFalse,
+      );
+      expect(
+        hasLaneOutcome(
+          lane(
+            performance: const Performance(
+              time: "00'00\"00",
+              timeHundredths: 0,
+            ),
+          ),
+        ),
+        isFalse,
+      );
+    });
+
+    test('une place « F/DQ » sans temps laisse passer le temps manuel', () {
+      final shown = lane(performance: const Performance(statusLabel: 'F/DQ'));
+      final times = manualTimesOfLanes(
+        withHeatResults(
+          [shown],
+          {
+            501: result(chronos: [3300, null, null]),
+          },
+        ),
+        {
+          501: [3300, null, null],
+        },
+      );
+      expect(times[11]!.hundredths, 3300);
+    });
+  });
+
   group('withHeatResults', () {
     test('une DQ saisie dans l\'app se lit sur la série', () {
       final shown = completed(

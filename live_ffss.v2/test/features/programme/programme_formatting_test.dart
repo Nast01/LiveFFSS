@@ -238,11 +238,38 @@ void main() {
       );
     });
 
-    test('le statut publié sinon', () {
+    test('un libellé DSQ est une DQ', () {
       expect(
         text(const Performance(time: '0:42.10', statusLabel: 'DSQ')),
-        'DSQ',
+        'DQ',
       );
+    });
+
+    test('sans temps, ni DQ ni forfait explicites : rien', () {
+      // « F/DQ » : le statut 3 où le site retombe quand `statut` est omis.
+      expect(text(const Performance(statusLabel: 'F/DQ')), isNull);
+      expect(text(const Performance(statusLabel: 'Abandon')), isNull);
+      expect(
+        text(const Performance(time: "00'00\"00", timeHundredths: 0)),
+        isNull,
+      );
+    });
+
+    test('un temps publié se montre quel que soit le statut', () {
+      expect(
+        text(
+          const Performance(
+            time: "00'42\"10",
+            timeHundredths: 4210,
+            statusLabel: 'F/DQ',
+          ),
+        ),
+        "00'42\"10",
+      );
+    });
+
+    test('un libellé « Forfait » est un forfait', () {
+      expect(text(const Performance(statusLabel: 'Forfait')), 'Forfait');
     });
 
     test('une DQ avec son code, sur la même ligne', () {
@@ -273,8 +300,11 @@ void main() {
       expect(text(const Performance(), forfeit: true), 'Forfait');
     });
 
-    test('forfait avec un résultat publié : le résultat', () {
-      expect(text(const Performance(statusLabel: 'DNS'), forfeit: true), 'DNS');
+    test('forfait avec un autre statut publié : « Forfait »', () {
+      expect(
+        text(const Performance(statusLabel: 'DNS'), forfeit: true),
+        'Forfait',
+      );
     });
   });
 

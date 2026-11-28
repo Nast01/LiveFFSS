@@ -2,17 +2,20 @@ import 'package:live_ffss_v2/domain/lane_assignment.dart';
 import 'package:live_ffss_v2/domain/outbox.dart';
 import 'package:live_ffss_v2/domain/race_result.dart';
 
-/// Vrai si la place dit déjà son issue : un temps publié, une DQ, un statut
-/// autre que OK ou un forfait.
+/// Vrai si la place dit déjà son issue : un temps, une DQ ou un forfait
+/// explicites. Un autre statut sans temps (« F/DQ », retombée du site quand
+/// `statut` a été omis) ne dit rien : la place reste sans résultat
+/// (décision du 2026-11-28).
 bool hasLaneOutcome(LaneAssignment lane) {
   final performance = lane.performance;
-  return lane.forfeit == true ||
+  return isLaneForfeit(lane) ||
       (performance != null &&
-          (performance.isDisqualified ||
-              !performance.isOk ||
-              performance.timeHundredths != null ||
-              (performance.time?.trim().isNotEmpty ?? false)));
+          (performance.isExplicitDisqualification || performance.hasTime));
 }
+
+/// Forfait lu sur l'engagement ou sur le résultat.
+bool isLaneForfeit(LaneAssignment lane) =>
+    lane.forfeit == true || (lane.performance?.isExplicitForfeit ?? false);
 
 /// Les places de [lanes] complétées par les résultats de leur série
 /// ([results], par engagement, lus sur `serie/:id`). La place ne porte un

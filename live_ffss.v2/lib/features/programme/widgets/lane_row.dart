@@ -107,11 +107,9 @@ class LaneRow extends StatelessWidget {
                     result,
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      // Un forfait sans performance est une anomalie,
-                      // comme un statut publié.
-                      color: performance?.isOk ?? false
-                          ? AppColors.textPrimary
-                          : AppColors.red,
+                      color: isLaneAnomaly(lane)
+                          ? AppColors.red
+                          : AppColors.textPrimary,
                     ),
                   ),
                 if (result == null && manual != null) ...[
