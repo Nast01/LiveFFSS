@@ -55,7 +55,10 @@ typedef _Added = ({int placeId, int seriesId, int entryId, int? resultId});
 
 /// La file d'envoi sans envoi : ce que la saisie y met, et l'échec voulu.
 class _FakeOutbox extends OutboxService {
-  final List<({_Added where, ResultChange change})> added = [];
+  final List<
+    ({_Added where, ({int? itemId, int? heatId}) run, ResultChange change})
+  >
+  added = [];
   AppException? failure;
   bool queueOnFailure = true;
 
@@ -69,6 +72,8 @@ class _FakeOutbox extends OutboxService {
     required int seriesId,
     required int entryId,
     int? resultId,
+    int? itemId,
+    int? heatId,
     required ResultChange change,
   }) async {
     final error = failure;
@@ -80,6 +85,7 @@ class _FakeOutbox extends OutboxService {
         entryId: entryId,
         resultId: resultId,
       ),
+      run: (itemId: itemId, heatId: heatId),
       change: change,
     ));
     state = enqueue(
@@ -101,38 +107,44 @@ class _FakeOutbox extends OutboxService {
 
 const _competition = 1416;
 
-Heat _heat(int id, {int number = 1, List<int> places = const []}) => Heat(
+Heat _heat(
+  int id, {
+  int number = 1,
+  List<int> places = const [],
+  RunStatus status = RunStatus.inProgress,
+}) => Heat(
   id: id,
   name: 'Série $number',
   number: number,
-  status: RunStatus.inProgress,
+  status: status,
   raceId: 1,
   raceName: '100m',
   seriesId: id * 10,
   placeIds: places,
 );
 
-Programme _programme() => Programme(
-  meetings: [
-    Meeting(
-      id: 1,
-      name: 'R1',
-      day: DateTime(2026, 10, 18),
-      items: [
-        MeetingItem(
-          id: 7,
-          name: 'C7',
-          roundId: 100,
-          heats: [
-            _heat(1, places: [11, 12]),
-            _heat(2, number: 2, places: [21]),
-            _heat(3, number: 3, places: [31]),
+Programme _programme({RunStatus firstStatus = RunStatus.inProgress}) =>
+    Programme(
+      meetings: [
+        Meeting(
+          id: 1,
+          name: 'R1',
+          day: DateTime(2026, 10, 18),
+          items: [
+            MeetingItem(
+              id: 7,
+              name: 'C7',
+              roundId: 100,
+              heats: [
+                _heat(1, places: [11, 12], status: firstStatus),
+                _heat(2, number: 2, places: [21]),
+                _heat(3, number: 3, places: [31]),
+              ],
+            ),
           ],
         ),
       ],
-    ),
-  ],
-);
+    );
 
 LaneAssignment _lane(int id, int number) => LaneAssignment(
   id: id,
@@ -611,8 +623,8 @@ void main() {
   });
 
   group('série lue', () {
-    test('places et résultats ; le temps du juge passe en lecture seule '
-        'à la relecture', () {
+    test('places et résultats ; le temps du juge arrive à la relecture, '
+        'course en cours : résultats temporaires, toujours saisissables', () {
       fakeAsync((async) {
         heatResults = {
           111: const RaceResult(
@@ -643,8 +655,9 @@ void main() {
         async.flushMicrotasks();
 
         lanes = c.read(entryLanesProvider(heatKey)).value!;
-        expect(lanes.first.validatedByJudge, isTrue);
-        expect(lanes.first.editable, isFalse);
+        expect(lanes.first.result.time, 4400);
+        expect(lanes.first.validatedByJudge, isFalse);
+        expect(lanes.first.editable, isTrue);
       });
     });
 
@@ -723,6 +736,9 @@ void main() {
         entryId: 111,
         resultId: 911,
       ));
+      // Le créneau et la course partent avec : l'envoi relit la course si le
+      // site a déjà un temps (résultats temporaires ou validés).
+      expect(outbox.added.single.run, (itemId: 7, heatId: 1));
       expect(
         outbox.added.single.change,
         const ResultChange(chronos: [5012, null, null]),
@@ -838,23 +854,51 @@ void main() {
       },
     );
 
-    test('validé par le juge : ni chiffres ni envoi', () async {
+    test(
+      'validé par le juge (course terminée) : ni chiffres ni envoi',
+      () async {
+        heatResults = {
+          111: const RaceResult(
+            id: 911,
+            seriesId: 10,
+            entryId: 111,
+            time: 4400,
+          ),
+        };
+        when(
+          () => meetings.getProgramme(_competition),
+        ).thenAnswer((_) async => _programme(firstStatus: RunStatus.finished));
+        final c = container();
+        final lane = (await lanesOf(c)).first;
+        final editor = c.read(entryEditorProvider(key).notifier)
+          ..typeDigit(lane, '5');
+
+        expect(c.read(entryEditorProvider(key)).drafts, isEmpty);
+        expect(await editor.forfeit(lane), EntrySaveOutcome.readOnly);
+        expect(outbox.added, isEmpty);
+        // Rien à enregistrer : la série suivante quand même.
+        expect(await editor.saveAndNext(lane), (
+          outcome: EntrySaveOutcome.readOnly,
+          moved: true,
+        ));
+      },
+    );
+
+    test('résultats temporaires (temps du juge, course en cours) : DQ, '
+        'forfait et chronos en file', () async {
       heatResults = {
         111: const RaceResult(id: 911, seriesId: 10, entryId: 111, time: 4400),
       };
       final c = container();
       final lane = (await lanesOf(c)).first;
-      final editor = c.read(entryEditorProvider(key).notifier)
-        ..typeDigit(lane, '5');
+      final editor = c.read(entryEditorProvider(key).notifier);
 
-      expect(c.read(entryEditorProvider(key)).drafts, isEmpty);
-      expect(await editor.forfeit(lane), EntrySaveOutcome.readOnly);
-      expect(outbox.added, isEmpty);
-      // Rien à enregistrer : la série suivante quand même.
-      expect(await editor.saveAndNext(lane), (
-        outcome: EntrySaveOutcome.readOnly,
-        moved: true,
-      ));
+      expect(await editor.disqualify(lane, '12'), EntrySaveOutcome.saved);
+      expect(await editor.forfeit(lane), EntrySaveOutcome.saved);
+      expect(await editor.cancelMark(lane), EntrySaveOutcome.saved);
+      editor.typeDigit(lane, '5');
+      expect(c.read(entryEditorProvider(key)).drafts, isNotEmpty);
+      expect(outbox.added, hasLength(3));
     });
 
     test('DQ avec son code, forfait, annulation : en file', () async {

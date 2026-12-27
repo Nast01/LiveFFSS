@@ -167,6 +167,14 @@ int _byProgram(LiveEntry a, LiveEntry b, Map<int, int> order, bool descending) {
 bool isProvisional(Heat heat) =>
     heat.status != RunStatus.finished || heat.resultsProvisional;
 
+/// Un temps du juge ne fige un couloir qu'une fois la série validée dans V3 :
+/// V3 publie aussi ses résultats temporaires, course « En cours », que
+/// l'officiel doit encore pouvoir corriger depuis l'app ; il passe la course
+/// à « Terminé » à la validation. Le libellé « Résultats temporaires » ne
+/// compte pas : il attend la validation sur le site, pas celle de V3.
+bool isLockedByJudge(RaceResult result, Heat heat) =>
+    isValidatedByJudge(result) && heat.status == RunStatus.finished;
+
 /// Vrai dès qu'une place porte un temps, une DQ, un forfait ou un autre
 /// statut : un statut « OK » sans temps n'est pas un résultat.
 bool hasPublishedResults(Iterable<LaneAssignment> lanes) =>

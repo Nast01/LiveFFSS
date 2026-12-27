@@ -37,7 +37,7 @@ Le détail et le pourquoi sont dans les références ; ces règles valent partou
 - **Secrets** : le mot de passe n'est jamais gardé, seul le jeton l'est (`TokenStorage`) ; identifiant et mot de passe partent dans un corps de formulaire. Aucun jeton dans un fichier du dépôt, un journal ou un rapport (le journal réseau coupe le chemin avant `?`).
 - **Données personnelles** : `Licencie` (e-mail, date de naissance), servi sans jeton par `serie?epreuve=` et les places, n'est jamais lu ni ajouté aux fixtures ; les fixtures sont pseudonymisées.
 - **Écritures FFSS** : paramètres dans l'adresse (un corps répond HTTP 500) ; `statut` toujours renvoyé (omis, il retombe à 3) ; `temps` et `rang` jamais envoyés ; `place` envoyée à la création d'un résultat seulement.
-- **Rien n'est validé dans l'app** : le juge valide dans V3. Un couloir au temps du juge est en lecture seule.
+- **Rien n'est validé dans l'app** : le juge valide dans V3. Un couloir au temps du juge est en lecture seule une fois la course « Terminé » (`isLockedByJudge`) ; des résultats temporaires (course « En cours ») restent saisissables.
 - **Comptes** : une saisie en file ne part jamais sous la session d'un autre compte ; aucun droit n'est supposé quand les rôles sont illisibles.
 - **Eau plate seulement** pour résultats, classements, rappels et forfaits : garde côtier (`isCoastalOnly`) dans les fournisseurs et les pages.
 - **Réseau** : 6 lectures au plus en vol ; `ref.mounted` vérifié après chaque `await` ; on attrape `AppException`, jamais `Exception`.

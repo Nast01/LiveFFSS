@@ -23,3 +23,4 @@
 - Le tri des clubs (`competitionClubs`) est sensible aux accents (`toLowerCase`, pas `foldForSearch`).
 - Une saisie en cours d'envoi qui ne répond pas dans les 20 s bloque le changement de serveur et le rechargement forcé : l'officiel doit réessayer (rien n'est remonté sans sa réponse).
 - La liste des DQ et forfaits ne connaît le club d'une ligne que par son libellé : l'id du club, pour ouvrir ses forfaits déclarés, se tire des participants engagés sur ses lignes (`clubIdOf`), et à défaut d'un libellé porté par un seul club.
+- Une DQ, un forfait ou des chronos saisis dans l'app sur des résultats temporaires sont écrits sur le site, mais V3 ne les relit pas : son envoi suivant de la série renvoie son propre `statut` et `complement`, qui remplacent ceux de l'app (les `tempsLive` restent). Le juge doit reporter la saisie dans V3. Dans le Live, ce que la place publie (le temps de V3) passe avant le statut saisi tant que V3 n'a pas renvoyé la série.

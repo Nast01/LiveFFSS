@@ -101,7 +101,9 @@ abstract class EntryLane with _$EntryLane {
     /// écrites, ou écrites après la lecture.
     required RaceResult result,
 
-    /// Le juge des résultats a posé un `temps` : lecture seule.
+    /// Le juge des résultats a posé un `temps` et validé la série dans V3
+    /// (`isLockedByJudge`) : lecture seule. Un temps de résultats temporaires
+    /// laisse le couloir modifiable.
     @Default(false) bool validatedByJudge,
 
     /// Faux sans engagement ou une fois validé : rien ne peut partir.
@@ -125,7 +127,7 @@ List<EntryLane> entryLanes({
   required DateTime readAt,
 }) => [
   for (final lane in lanes)
-    _entryLane(lane, results[lane.entryId] ?? _fromPlace(heat, lane), [
+    _entryLane(heat, lane, results[lane.entryId] ?? _fromPlace(heat, lane), [
       if (account != null)
         for (final op in queue)
           // Une place recomposée porte un autre nageur : la saisie de l'ancien
@@ -138,12 +140,13 @@ List<EntryLane> entryLanes({
 ];
 
 EntryLane _entryLane(
+  Heat heat,
   LaneAssignment lane,
   RaceResult server,
   List<OutboxOperation> ops,
   DateTime readAt,
 ) {
-  final validated = isValidatedByJudge(server);
+  final validated = isLockedByJudge(server, heat);
   var result = server;
   // Validé : le site tel quel. Une saisie en file y sera refusée.
   for (final op in validated ? const <OutboxOperation>[] : ops) {

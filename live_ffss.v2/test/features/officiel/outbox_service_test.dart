@@ -9,9 +9,12 @@ import 'package:live_ffss_v2/core/providers.dart';
 import 'package:live_ffss_v2/data/repositories/meeting_repository.dart';
 import 'package:live_ffss_v2/data/repositories/result_repository.dart';
 import 'package:live_ffss_v2/domain/account.dart';
+import 'package:live_ffss_v2/domain/heat.dart';
 import 'package:live_ffss_v2/domain/lane_assignment.dart';
+import 'package:live_ffss_v2/domain/meeting.dart';
 import 'package:live_ffss_v2/domain/outbox.dart';
 import 'package:live_ffss_v2/domain/race_result.dart';
+import 'package:live_ffss_v2/domain/run_status.dart';
 import 'package:live_ffss_v2/features/auth/session.dart';
 import 'package:live_ffss_v2/features/officiel/outbox_service.dart';
 import 'package:live_ffss_v2/features/officiel/outbox_store.dart';
@@ -111,6 +114,8 @@ void main() {
   Future<void> add(
     ProviderContainer c, {
     int placeId = 11,
+    int? itemId,
+    int? heatId,
     ResultChange change = const ResultChange(chronos: [5000, 5100, null]),
   }) => c
       .read(outboxProvider.notifier)
@@ -119,6 +124,8 @@ void main() {
         placeId: placeId,
         seriesId: 5,
         entryId: 7,
+        itemId: itemId,
+        heatId: heatId,
         change: change,
       );
 
@@ -207,7 +214,146 @@ void main() {
     });
   });
 
-  test('validé par le juge entre-temps : refusé sans écriture', () {
+  group('un temps du juge trouvé à l’envoi', () {
+    MeetingItem item(RunStatus status) => MeetingItem(
+      id: 177,
+      name: 'C177',
+      heats: [
+        Heat(
+          id: 479,
+          name: 'Série 1',
+          number: 1,
+          status: status,
+          seriesId: 5,
+          placeIds: const [11],
+        ),
+      ],
+    );
+
+    setUp(() {
+      serverResultIds[11] = 42;
+      when(() => results.getResult(42)).thenAnswer(
+        (_) async =>
+            const RaceResult(id: 42, seriesId: 5, entryId: 7, time: 5050),
+      );
+      when(
+        () => results.submit(any(), placeId: any(named: 'placeId')),
+      ).thenAnswer((_) async => 42);
+    });
+
+    test('course en cours (résultats temporaires) : la DQ part, le temps '
+        'n’est pas renvoyé', () {
+      fakeAsync((async) {
+        when(
+          () => meetings.getMeetingItem(177, day: any(named: 'day')),
+        ).thenAnswer((_) async => item(RunStatus.inProgress));
+        final c = container();
+        async.flushMicrotasks();
+
+        unawaited(
+          add(
+            c,
+            itemId: 177,
+            heatId: 479,
+            change: const ResultChange(
+              mark: ResultMark.disqualified,
+              code: '12',
+            ),
+          ),
+        );
+        async.flushMicrotasks();
+
+        final written = submitted().single;
+        expect(written.status, statusDisqualified);
+        expect(written.complement, '12');
+        expect(c.read(outboxProvider).single.state, OutboxState.sent);
+        c.dispose();
+      });
+    });
+
+    test('course terminée (série validée dans V3) : refusé sans écriture', () {
+      fakeAsync((async) {
+        when(
+          () => meetings.getMeetingItem(177, day: any(named: 'day')),
+        ).thenAnswer((_) async => item(RunStatus.finished));
+        final c = container();
+        async.flushMicrotasks();
+
+        unawaited(add(c, itemId: 177, heatId: 479));
+        async.flushMicrotasks();
+
+        verifyNever(
+          () => results.submit(any(), placeId: any(named: 'placeId')),
+        );
+        final op = c.read(outboxProvider).single;
+        expect(op.rejection, OutboxRejection.validatedByJudge);
+        c.dispose();
+      });
+    });
+
+    test('course absente du créneau : refusé, faute de savoir', () {
+      fakeAsync((async) {
+        when(
+          () => meetings.getMeetingItem(177, day: any(named: 'day')),
+        ).thenAnswer(
+          (_) async => const MeetingItem(id: 177, name: 'C177', heats: []),
+        );
+        final c = container();
+        async.flushMicrotasks();
+
+        unawaited(add(c, itemId: 177, heatId: 479));
+        async.flushMicrotasks();
+
+        expect(
+          c.read(outboxProvider).single.rejection,
+          OutboxRejection.validatedByJudge,
+        );
+        c.dispose();
+      });
+    });
+
+    test('créneau illisible : rien n’est écrit, nouvel essai', () {
+      fakeAsync((async) {
+        when(
+          () => meetings.getMeetingItem(177, day: any(named: 'day')),
+        ).thenAnswer((_) async => null);
+        final c = container();
+        async.flushMicrotasks();
+
+        unawaited(add(c, itemId: 177, heatId: 479));
+        async.flushMicrotasks();
+
+        verifyNever(
+          () => results.submit(any(), placeId: any(named: 'placeId')),
+        );
+        final op = c.read(outboxProvider).single;
+        expect(op.state, OutboxState.pending);
+        expect(op.faults, 1);
+        c.dispose();
+      });
+    });
+
+    test('hors ligne à la relecture du créneau : nouvel essai, sans faute', () {
+      fakeAsync((async) {
+        when(
+          () => meetings.getMeetingItem(177, day: any(named: 'day')),
+        ).thenThrow(const NetworkException('hors ligne'));
+        final c = container();
+        async.flushMicrotasks();
+
+        unawaited(add(c, itemId: 177, heatId: 479));
+        async.flushMicrotasks();
+
+        final op = c.read(outboxProvider).single;
+        expect(op.state, OutboxState.pending);
+        expect(op.faults, 0);
+        c.dispose();
+      });
+    });
+  });
+
+  test('validé par le juge entre-temps, saisie sans sa course (version '
+      'précédente) : refusé sans écriture', () {
     fakeAsync((async) {
       serverResultIds[11] = 42;
       when(() => results.getResult(42)).thenAnswer(
