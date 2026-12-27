@@ -15,6 +15,8 @@ _OutboxOperationDto _$OutboxOperationDtoFromJson(Map<String, dynamic> json) =>
       resultId: (json['resultId'] as num?)?.toInt(),
       seriesId: (json['seriesId'] as num).toInt(),
       entryId: (json['entryId'] as num).toInt(),
+      itemId: (json['itemId'] as num?)?.toInt(),
+      heatId: (json['heatId'] as num?)?.toInt(),
       chronos: (json['chronos'] as List<dynamic>?)
           ?.map((e) => (e as num?)?.toInt())
           .toList(),
@@ -37,6 +39,8 @@ Map<String, dynamic> _$OutboxOperationDtoToJson(_OutboxOperationDto instance) =>
       'resultId': instance.resultId,
       'seriesId': instance.seriesId,
       'entryId': instance.entryId,
+      'itemId': instance.itemId,
+      'heatId': instance.heatId,
       'chronos': instance.chronos,
       'mark': instance.mark,
       'code': instance.code,

@@ -53,6 +53,15 @@ mixin SerialRefresh<T> on AsyncNotifier<T> {
     }
   }
 
+  /// Une seconde minuterie, plus rapide, qui ne relit qu'une partie de la
+  /// vue : sautée quand une relecture est en cours (elle lit plus large) ou
+  /// tant que rien n'est affiché.
+  @protected
+  void tickWith(Future<void> Function() reload) {
+    if (_inFlight != null || !state.hasValue) return;
+    _run(reload);
+  }
+
   /// Une lecture qui ne vient ni de la minuterie ni du rafraîchissement
   /// manuel (la suite d'un premier chargement) : eux l'attendent au lieu de
   /// la chevaucher, et elle attend la relecture en cours.

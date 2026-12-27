@@ -8,7 +8,8 @@ enum OutboxState { pending, sent, rejected }
 
 /// Pourquoi une opération a été refusée ; l'écran en fait un texte traduit.
 enum OutboxRejection {
-  /// Le résultat a un `temps` : le juge des résultats l'a validé.
+  /// Le résultat a un `temps` et sa course est « Terminé » : le juge des
+  /// résultats a validé la série dans V3.
   validatedByJudge,
 
   /// Le résultat existe (la place a été relue) mais n'a pas pu l'être,
@@ -44,6 +45,13 @@ abstract class OutboxOperation with _$OutboxOperation {
     int? resultId,
     required int seriesId,
     required int entryId,
+
+    /// Le créneau et la course de la série : un `temps` trouvé à l'envoi
+    /// peut être celui de résultats temporaires, la course relue le dit.
+    /// Nuls pour une saisie d'une version précédente, qui reste alors refusée
+    /// sur un `temps`.
+    int? itemId,
+    int? heatId,
     required ResultChange change,
     @Default(OutboxState.pending) OutboxState state,
 
@@ -85,6 +93,8 @@ List<OutboxOperation> enqueue(List<OutboxOperation> queue, OutboxOperation op) {
   return [...queue]
     ..[index] = existing.copyWith(
       resultId: op.resultId ?? existing.resultId,
+      itemId: op.itemId ?? existing.itemId,
+      heatId: op.heatId ?? existing.heatId,
       change: mergeChanges(existing.change, op.change),
       // Une saisie neuve repart de zéro : elle n'hérite pas des échecs passés.
       attempts: 0,

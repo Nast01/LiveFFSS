@@ -17,6 +17,15 @@ const _heat = Heat(
   placeIds: [11, 12],
 );
 
+const _finished = Heat(
+  id: 1,
+  name: 'Série 1',
+  number: 1,
+  status: RunStatus.finished,
+  seriesId: 5,
+  placeIds: [11, 12],
+);
+
 LaneAssignment _lane(
   int id,
   int number, {
@@ -125,12 +134,13 @@ void main() {
 
   group('entryLanes', () {
     List<EntryLane> lanes({
+      Heat heat = _heat,
       List<LaneAssignment>? places,
       Map<int, RaceResult> results = const {},
       List<OutboxOperation> queue = const [],
       String? account = 'DUPONT Jean',
     }) => entryLanes(
-      heat: _heat,
+      heat: heat,
       lanes: places ?? [_lane(11, 1, resultId: 900)],
       results: results,
       queue: queue,
@@ -165,8 +175,10 @@ void main() {
       expect(fromPlace.complement, '12');
     });
 
-    test('un temps du juge : lecture seule', () {
+    test('un temps du juge, course terminée (série validée dans V3) : '
+        'lecture seule', () {
       final lane = lanes(
+        heat: _finished,
         results: {111: const RaceResult(seriesId: 5, entryId: 111, time: 4500)},
       ).single;
       expect(lane.validatedByJudge, isTrue);
@@ -174,9 +186,23 @@ void main() {
       expect(laneActions(lane), isEmpty);
     });
 
+    test('un temps de résultats temporaires (course en cours) : DQ, forfait '
+        'et chronos restent saisissables', () {
+      final lane = lanes(
+        results: {111: const RaceResult(seriesId: 5, entryId: 111, time: 4500)},
+        queue: [_op('a')],
+      ).single;
+      expect(lane.validatedByJudge, isFalse);
+      expect(lane.editable, isTrue);
+      expect(chronosEditable(lane), isTrue);
+      expect(lane.result.chronos, [5000, null, null]);
+      expect(laneActions(lane), isNotEmpty);
+    });
+
     test('validé : les valeurs du site telles quelles, sans saisie par-dessus '
         'ni chiffres tapés', () {
       final lane = lanes(
+        heat: _finished,
         results: {
           111: const RaceResult(
             seriesId: 5,

@@ -208,4 +208,49 @@ void main() {
     expect(l10n.liveLoadError, 'Impossible de charger le direct.');
     expect(l10n.coastalComingSoon, 'Côtier : bientôt disponible');
   });
+
+  group('heure de mise à jour', () {
+    final at = DateTime(2026, 3, 27, 10);
+
+    test('à l\'instant, en secondes, puis en minutes', () {
+      expect(liveUpdatedLabel(null, at, l10n), isNull);
+      expect(
+        liveUpdatedLabel(at, at.add(const Duration(seconds: 3)), l10n),
+        "Mis à jour à l'instant",
+      );
+      expect(
+        liveUpdatedLabel(at, at.add(const Duration(seconds: 12)), l10n),
+        'Mis à jour il y a 12 s',
+      );
+      expect(
+        liveUpdatedLabel(at, at.add(const Duration(seconds: 130)), l10n),
+        'Mis à jour il y a 2 min',
+      );
+    });
+
+    test('vieillie au-delà d\'une minute', () {
+      expect(liveIsStale(at, at.add(liveStaleAfter)), isFalse);
+      expect(
+        liveIsStale(at, at.add(liveStaleAfter + const Duration(seconds: 1))),
+        isTrue,
+      );
+      expect(liveIsStale(null, at), isFalse);
+    });
+  });
+
+  test('saisies en cours d\'envoi', () {
+    expect(l10n.liveSending(1), "1 saisie en cours d'envoi");
+    expect(l10n.liveSending(3), "3 saisies en cours d'envoi");
+  });
+
+  test('une série en attente qui se court porte le badge en direct', () {
+    const waiting = Heat(
+      id: 1,
+      name: 'Série 1',
+      number: 1,
+      status: RunStatus.waiting,
+    );
+    expect(liveBadge(waiting, running: true), LiveBadge.live);
+    expect(liveBadge(waiting), LiveBadge.provisional);
+  });
 }

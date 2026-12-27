@@ -6,6 +6,7 @@ import 'package:live_ffss_v2/core/providers.dart';
 import 'package:live_ffss_v2/data/repositories/meeting_repository.dart';
 import 'package:live_ffss_v2/data/repositories/result_repository.dart';
 import 'package:live_ffss_v2/domain/account.dart';
+import 'package:live_ffss_v2/domain/live.dart';
 import 'package:live_ffss_v2/domain/outbox.dart';
 import 'package:live_ffss_v2/domain/race_result.dart';
 import 'package:live_ffss_v2/features/auth/session.dart';
@@ -77,6 +78,8 @@ class OutboxService extends Notifier<List<OutboxOperation>> {
     required int seriesId,
     required int entryId,
     int? resultId,
+    int? itemId,
+    int? heatId,
     required ResultChange change,
   }) async {
     // Une session en cours de reprise ou de connexion n'a pas encore dit à
@@ -100,6 +103,8 @@ class OutboxService extends Notifier<List<OutboxOperation>> {
       resultId: resultId,
       seriesId: seriesId,
       entryId: entryId,
+      itemId: itemId,
+      heatId: heatId,
       change: change,
     );
     state = enqueue(state, op);
@@ -383,11 +388,25 @@ class OutboxService extends Notifier<List<OutboxOperation>> {
           );
         }
         if (isValidatedByJudge(read)) {
-          return _settle(
-            op,
-            OutboxState.rejected,
-            rejection: OutboxRejection.validatedByJudge,
+          // Un temps de résultats temporaires se corrige encore : seule la
+          // course relue dit si le juge a validé la série depuis la saisie.
+          final itemId = op.itemId;
+          final heatId = op.heatId;
+          if (itemId == null || heatId == null) return _validated(op);
+          final item = await meetings.getMeetingItem(
+            itemId,
+            day: ref.read(clockProvider)(),
           );
+          if (lost()) return _Outcome.stop;
+          if (item == null) {
+            return _fault(op, OutboxRejection.unreadableResult);
+          }
+          final heat = item.heats.where((h) => h.id == heatId).firstOrNull;
+          // Une course disparue du créneau ne dit plus rien de la série :
+          // mieux vaut refuser que d'écrire sur une série peut-être validée.
+          if (heat == null || isLockedByJudge(read, heat)) {
+            return _validated(op);
+          }
         }
         current = read;
       }
@@ -463,6 +482,12 @@ class OutboxService extends Notifier<List<OutboxOperation>> {
     _set(pruneSent([...state]..[index] = settled, now));
     return _Outcome.done;
   }
+
+  _Outcome _validated(OutboxOperation op) => _settle(
+    op,
+    OutboxState.rejected,
+    rejection: OutboxRejection.validatedByJudge,
+  );
 
   /// Un échec qu'une coupure n'explique pas : réessayé, puis refusé passé
   /// [maxFaults], pour qu'une seule opération ne bloque pas la file du compte

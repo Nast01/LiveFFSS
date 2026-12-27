@@ -23,4 +23,7 @@ abstract final class AppColors {
   static const liveSoftBackground = Color(0xFFFDECEC);
   static const liveSoftText = Color(0xFFB91C1C);
   static const muted = Color(0xFF9AA3B5);
+
+  /// Des données du Live qui vieillissent, sur l'en-tête marine.
+  static const staleOnNavy = Color(0xFFFFB74D);
 }

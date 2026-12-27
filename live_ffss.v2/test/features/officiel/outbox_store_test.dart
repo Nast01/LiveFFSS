@@ -23,6 +23,8 @@ void main() {
     placeId: 11,
     seriesId: 5,
     entryId: 7,
+    itemId: 177,
+    heatId: 479,
     change: ResultChange(
       chronos: [100, null, 300],
       mark: ResultMark.disqualified,

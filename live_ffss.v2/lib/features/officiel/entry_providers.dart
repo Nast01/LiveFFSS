@@ -566,6 +566,10 @@ class EntryEditor extends Notifier<EntryEditorState> {
   Future<EntrySaveOutcome> _enqueue(EntryLane lane, ResultChange change) async {
     final entryId = lane.lane.entryId;
     if (entryId == null) return EntrySaveOutcome.readOnly;
+    // La série affichée, si c'est bien celle du couloir : de quoi relire sa
+    // course à l'envoi (résultats temporaires ou validés).
+    final shown = ref.read(entryNavigatorProvider(key)).value?.entry;
+    final entry = shown?.heat.seriesId == lane.result.seriesId ? shown : null;
     try {
       await ref
           .read(outboxProvider.notifier)
@@ -575,6 +579,8 @@ class EntryEditor extends Notifier<EntryEditorState> {
             seriesId: lane.result.seriesId,
             entryId: entryId,
             resultId: lane.lane.resultId ?? lane.result.id,
+            itemId: entry?.item.id,
+            heatId: entry?.heat.id,
             change: change,
           );
     } on AuthException {

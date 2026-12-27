@@ -27,6 +27,27 @@ abstract class Performance with _$Performance {
     final status = statusLabel?.trim();
     return status == null || status.isEmpty || status.toUpperCase() == 'OK';
   }
+
+  /// Un temps à afficher : un libellé qui vaut plus de zéro. FFSS sert
+  /// `00'00"00` sur une place sans temps.
+  bool get hasTime {
+    final hundredths = timeHundredths;
+    if (hundredths != null) return hundredths > 0;
+    final text = time?.trim();
+    return text != null && text.isNotEmpty;
+  }
+
+  /// Une DQ explicite : le drapeau du site, ou son libellé (« DQ »). Le
+  /// statut 3 « F/DQ » n'en est pas une : le site le pose quand `statut` a
+  /// été omis à l'écriture.
+  bool get isExplicitDisqualification {
+    if (isDisqualified) return true;
+    final status = statusLabel?.trim().toUpperCase();
+    return status == 'DQ' || status == 'DSQ';
+  }
+
+  /// Un forfait explicite lu sur le résultat (« Forfait »).
+  bool get isExplicitForfeit => statusLabel?.trim().toUpperCase() == 'FORFAIT';
 }
 
 /// Une place (un couloir) d'une course.

@@ -17,7 +17,9 @@ mixin _$EntryLane {
 
  LaneAssignment get lane;/// Le résultat lu sur le site, avec par-dessus les saisies pas encore
 /// écrites, ou écrites après la lecture.
- RaceResult get result;/// Le juge des résultats a posé un `temps` : lecture seule.
+ RaceResult get result;/// Le juge des résultats a posé un `temps` et validé la série dans V3
+/// (`isLockedByJudge`) : lecture seule. Un temps de résultats temporaires
+/// laisse le couloir modifiable.
  bool get validatedByJudge;/// Faux sans engagement ou une fois validé : rien ne peut partir.
  bool get editable; EntrySendState get sendState;/// La dernière opération refusée du couloir, pour en dire la raison et
 /// proposer de la réessayer ou de l'écarter.
@@ -260,7 +262,9 @@ class _EntryLane implements EntryLane {
 /// Le résultat lu sur le site, avec par-dessus les saisies pas encore
 /// écrites, ou écrites après la lecture.
 @override final  RaceResult result;
-/// Le juge des résultats a posé un `temps` : lecture seule.
+/// Le juge des résultats a posé un `temps` et validé la série dans V3
+/// (`isLockedByJudge`) : lecture seule. Un temps de résultats temporaires
+/// laisse le couloir modifiable.
 @override@JsonKey() final  bool validatedByJudge;
 /// Faux sans engagement ou une fois validé : rien ne peut partir.
 @override@JsonKey() final  bool editable;

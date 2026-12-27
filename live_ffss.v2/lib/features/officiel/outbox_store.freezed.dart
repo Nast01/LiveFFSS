@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OutboxOperationDto {
 
- String get id; String get account; int get competitionId; int get placeId; int? get resultId; int get seriesId; int get entryId; List<int?>? get chronos; String? get mark; String? get code; String get state; String? get rejection; String? get reason; int get attempts; int get faults; String? get sentAt;
+ String get id; String get account; int get competitionId; int get placeId; int? get resultId; int get seriesId; int get entryId; int? get itemId; int? get heatId; List<int?>? get chronos; String? get mark; String? get code; String get state; String? get rejection; String? get reason; int get attempts; int get faults; String? get sentAt;
 /// Create a copy of OutboxOperationDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $OutboxOperationDtoCopyWith<OutboxOperationDto> get copyWith => _$OutboxOperatio
 @override
 bool operator ==(Object other) {
   final _this = this as OutboxOperationDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutboxOperationDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.competitionId, _this.competitionId) || other.competitionId == _this.competitionId)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.resultId, _this.resultId) || other.resultId == _this.resultId)&&(identical(other.seriesId, _this.seriesId) || other.seriesId == _this.seriesId)&&(identical(other.entryId, _this.entryId) || other.entryId == _this.entryId)&&const DeepCollectionEquality().equals(other.chronos, _this.chronos)&&(identical(other.mark, _this.mark) || other.mark == _this.mark)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.rejection, _this.rejection) || other.rejection == _this.rejection)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.attempts, _this.attempts) || other.attempts == _this.attempts)&&(identical(other.faults, _this.faults) || other.faults == _this.faults)&&(identical(other.sentAt, _this.sentAt) || other.sentAt == _this.sentAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OutboxOperationDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.account, _this.account) || other.account == _this.account)&&(identical(other.competitionId, _this.competitionId) || other.competitionId == _this.competitionId)&&(identical(other.placeId, _this.placeId) || other.placeId == _this.placeId)&&(identical(other.resultId, _this.resultId) || other.resultId == _this.resultId)&&(identical(other.seriesId, _this.seriesId) || other.seriesId == _this.seriesId)&&(identical(other.entryId, _this.entryId) || other.entryId == _this.entryId)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.heatId, _this.heatId) || other.heatId == _this.heatId)&&const DeepCollectionEquality().equals(other.chronos, _this.chronos)&&(identical(other.mark, _this.mark) || other.mark == _this.mark)&&(identical(other.code, _this.code) || other.code == _this.code)&&(identical(other.state, _this.state) || other.state == _this.state)&&(identical(other.rejection, _this.rejection) || other.rejection == _this.rejection)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.attempts, _this.attempts) || other.attempts == _this.attempts)&&(identical(other.faults, _this.faults) || other.faults == _this.faults)&&(identical(other.sentAt, _this.sentAt) || other.sentAt == _this.sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as OutboxOperationDto;
-  return Object.hash(runtimeType,_this.id,_this.account,_this.competitionId,_this.placeId,_this.resultId,_this.seriesId,_this.entryId,const DeepCollectionEquality().hash(_this.chronos),_this.mark,_this.code,_this.state,_this.rejection,_this.reason,_this.attempts,_this.faults,_this.sentAt);
+  return Object.hash(runtimeType,_this.id,_this.account,_this.competitionId,_this.placeId,_this.resultId,_this.seriesId,_this.entryId,_this.itemId,_this.heatId,const DeepCollectionEquality().hash(_this.chronos),_this.mark,_this.code,_this.state,_this.rejection,_this.reason,_this.attempts,_this.faults,_this.sentAt);
 }
 
 @override
 String toString() {
   final _this = this as OutboxOperationDto;
-  return 'OutboxOperationDto(id: ${_this.id}, account: ${_this.account}, competitionId: ${_this.competitionId}, placeId: ${_this.placeId}, resultId: ${_this.resultId}, seriesId: ${_this.seriesId}, entryId: ${_this.entryId}, chronos: ${_this.chronos}, mark: ${_this.mark}, code: ${_this.code}, state: ${_this.state}, rejection: ${_this.rejection}, reason: ${_this.reason}, attempts: ${_this.attempts}, faults: ${_this.faults}, sentAt: ${_this.sentAt})';
+  return 'OutboxOperationDto(id: ${_this.id}, account: ${_this.account}, competitionId: ${_this.competitionId}, placeId: ${_this.placeId}, resultId: ${_this.resultId}, seriesId: ${_this.seriesId}, entryId: ${_this.entryId}, itemId: ${_this.itemId}, heatId: ${_this.heatId}, chronos: ${_this.chronos}, mark: ${_this.mark}, code: ${_this.code}, state: ${_this.state}, rejection: ${_this.rejection}, reason: ${_this.reason}, attempts: ${_this.attempts}, faults: ${_this.faults}, sentAt: ${_this.sentAt})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $OutboxOperationDtoCopyWith<$Res>  {
   factory $OutboxOperationDtoCopyWith(OutboxOperationDto value, $Res Function(OutboxOperationDto) _then) = _$OutboxOperationDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String account, int competitionId, int placeId, int? resultId, int seriesId, int entryId, List<int?>? chronos, String? mark, String? code, String state, String? rejection, String? reason, int attempts, int faults, String? sentAt
+ String id, String account, int competitionId, int placeId, int? resultId, int seriesId, int entryId, int? itemId, int? heatId, List<int?>? chronos, String? mark, String? code, String state, String? rejection, String? reason, int attempts, int faults, String? sentAt
 });
 
 
@@ -71,7 +71,7 @@ class _$OutboxOperationDtoCopyWithImpl<$Res>
 
 /// Create a copy of OutboxOperationDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? account = null,Object? competitionId = null,Object? placeId = null,Object? resultId = freezed,Object? seriesId = null,Object? entryId = null,Object? chronos = freezed,Object? mark = freezed,Object? code = freezed,Object? state = null,Object? rejection = freezed,Object? reason = freezed,Object? attempts = null,Object? faults = null,Object? sentAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? account = null,Object? competitionId = null,Object? placeId = null,Object? resultId = freezed,Object? seriesId = null,Object? entryId = null,Object? itemId = freezed,Object? heatId = freezed,Object? chronos = freezed,Object? mark = freezed,Object? code = freezed,Object? state = null,Object? rejection = freezed,Object? reason = freezed,Object? attempts = null,Object? faults = null,Object? sentAt = freezed,}) {
   return _then(OutboxOperationDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
@@ -80,7 +80,9 @@ as int,placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullab
 as int,resultId: freezed == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as int?,seriesId: null == seriesId ? _self.seriesId : seriesId // ignore: cast_nullable_to_non_nullable
 as int,entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
-as int,chronos: freezed == chronos ? _self.chronos : chronos // ignore: cast_nullable_to_non_nullable
+as int,itemId: freezed == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
+as int?,heatId: freezed == heatId ? _self.heatId : heatId // ignore: cast_nullable_to_non_nullable
+as int?,chronos: freezed == chronos ? _self.chronos : chronos // ignore: cast_nullable_to_non_nullable
 as List<int?>?,mark: freezed == mark ? _self.mark : mark // ignore: cast_nullable_to_non_nullable
 as String?,code: freezed == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String?,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
@@ -174,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  int? itemId,  int? heatId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OutboxOperationDto() when $default != null:
-return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
+return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.itemId,_that.heatId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
   return orElse();
 
 }
@@ -195,10 +197,10 @@ return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  int? itemId,  int? heatId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)  $default,) {final _that = this;
 switch (_that) {
 case _OutboxOperationDto():
-return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
+return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.itemId,_that.heatId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -215,10 +217,10 @@ return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String account,  int competitionId,  int placeId,  int? resultId,  int seriesId,  int entryId,  int? itemId,  int? heatId,  List<int?>? chronos,  String? mark,  String? code,  String state,  String? rejection,  String? reason,  int attempts,  int faults,  String? sentAt)?  $default,) {final _that = this;
 switch (_that) {
 case _OutboxOperationDto() when $default != null:
-return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
+return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.resultId,_that.seriesId,_that.entryId,_that.itemId,_that.heatId,_that.chronos,_that.mark,_that.code,_that.state,_that.rejection,_that.reason,_that.attempts,_that.faults,_that.sentAt);case _:
   return null;
 
 }
@@ -230,7 +232,7 @@ return $default(_that.id,_that.account,_that.competitionId,_that.placeId,_that.r
 @JsonSerializable()
 
 class _OutboxOperationDto implements OutboxOperationDto {
-  const _OutboxOperationDto({required this.id, required this.account, required this.competitionId, required this.placeId, this.resultId, required this.seriesId, required this.entryId,  List<int?>? chronos, this.mark, this.code, required this.state, this.rejection, this.reason, this.attempts = 0, this.faults = 0, this.sentAt}): _chronos = chronos;
+  const _OutboxOperationDto({required this.id, required this.account, required this.competitionId, required this.placeId, this.resultId, required this.seriesId, required this.entryId, this.itemId, this.heatId,  List<int?>? chronos, this.mark, this.code, required this.state, this.rejection, this.reason, this.attempts = 0, this.faults = 0, this.sentAt}): _chronos = chronos;
   factory _OutboxOperationDto.fromJson(Map<String, dynamic> json) => _$OutboxOperationDtoFromJson(json);
 
 @override final  String id;
@@ -240,6 +242,8 @@ class _OutboxOperationDto implements OutboxOperationDto {
 @override final  int? resultId;
 @override final  int seriesId;
 @override final  int entryId;
+@override final  int? itemId;
+@override final  int? heatId;
  final  List<int?>? _chronos;
 @override List<int?>? get chronos {
   final value = _chronos;
@@ -271,18 +275,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutboxOperationDto&&(identical(other.id, id) || other.id == id)&&(identical(other.account, account) || other.account == account)&&(identical(other.competitionId, competitionId) || other.competitionId == competitionId)&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.resultId, resultId) || other.resultId == resultId)&&(identical(other.seriesId, seriesId) || other.seriesId == seriesId)&&(identical(other.entryId, entryId) || other.entryId == entryId)&&const DeepCollectionEquality().equals(other.chronos, _chronos)&&(identical(other.mark, mark) || other.mark == mark)&&(identical(other.code, code) || other.code == code)&&(identical(other.state, state) || other.state == state)&&(identical(other.rejection, rejection) || other.rejection == rejection)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.attempts, attempts) || other.attempts == attempts)&&(identical(other.faults, faults) || other.faults == faults)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OutboxOperationDto&&(identical(other.id, id) || other.id == id)&&(identical(other.account, account) || other.account == account)&&(identical(other.competitionId, competitionId) || other.competitionId == competitionId)&&(identical(other.placeId, placeId) || other.placeId == placeId)&&(identical(other.resultId, resultId) || other.resultId == resultId)&&(identical(other.seriesId, seriesId) || other.seriesId == seriesId)&&(identical(other.entryId, entryId) || other.entryId == entryId)&&(identical(other.itemId, itemId) || other.itemId == itemId)&&(identical(other.heatId, heatId) || other.heatId == heatId)&&const DeepCollectionEquality().equals(other.chronos, _chronos)&&(identical(other.mark, mark) || other.mark == mark)&&(identical(other.code, code) || other.code == code)&&(identical(other.state, state) || other.state == state)&&(identical(other.rejection, rejection) || other.rejection == rejection)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.attempts, attempts) || other.attempts == attempts)&&(identical(other.faults, faults) || other.faults == faults)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,account,competitionId,placeId,resultId,seriesId,entryId,const DeepCollectionEquality().hash(_chronos),mark,code,state,rejection,reason,attempts,faults,sentAt);
+    return Object.hash(runtimeType,id,account,competitionId,placeId,resultId,seriesId,entryId,itemId,heatId,const DeepCollectionEquality().hash(_chronos),mark,code,state,rejection,reason,attempts,faults,sentAt);
 }
 
 @override
 String toString() {
-    return 'OutboxOperationDto(id: $id, account: $account, competitionId: $competitionId, placeId: $placeId, resultId: $resultId, seriesId: $seriesId, entryId: $entryId, chronos: $chronos, mark: $mark, code: $code, state: $state, rejection: $rejection, reason: $reason, attempts: $attempts, faults: $faults, sentAt: $sentAt)';
+    return 'OutboxOperationDto(id: $id, account: $account, competitionId: $competitionId, placeId: $placeId, resultId: $resultId, seriesId: $seriesId, entryId: $entryId, itemId: $itemId, heatId: $heatId, chronos: $chronos, mark: $mark, code: $code, state: $state, rejection: $rejection, reason: $reason, attempts: $attempts, faults: $faults, sentAt: $sentAt)';
 }
 
 
@@ -293,7 +297,7 @@ abstract mixin class _$OutboxOperationDtoCopyWith<$Res> implements $OutboxOperat
   factory _$OutboxOperationDtoCopyWith(_OutboxOperationDto value, $Res Function(_OutboxOperationDto) _then) = __$OutboxOperationDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String account, int competitionId, int placeId, int? resultId, int seriesId, int entryId, List<int?>? chronos, String? mark, String? code, String state, String? rejection, String? reason, int attempts, int faults, String? sentAt
+ String id, String account, int competitionId, int placeId, int? resultId, int seriesId, int entryId, int? itemId, int? heatId, List<int?>? chronos, String? mark, String? code, String state, String? rejection, String? reason, int attempts, int faults, String? sentAt
 });
 
 
@@ -310,7 +314,7 @@ class __$OutboxOperationDtoCopyWithImpl<$Res>
 
 /// Create a copy of OutboxOperationDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? account = null,Object? competitionId = null,Object? placeId = null,Object? resultId = freezed,Object? seriesId = null,Object? entryId = null,Object? chronos = freezed,Object? mark = freezed,Object? code = freezed,Object? state = null,Object? rejection = freezed,Object? reason = freezed,Object? attempts = null,Object? faults = null,Object? sentAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? account = null,Object? competitionId = null,Object? placeId = null,Object? resultId = freezed,Object? seriesId = null,Object? entryId = null,Object? itemId = freezed,Object? heatId = freezed,Object? chronos = freezed,Object? mark = freezed,Object? code = freezed,Object? state = null,Object? rejection = freezed,Object? reason = freezed,Object? attempts = null,Object? faults = null,Object? sentAt = freezed,}) {
   return _then(_OutboxOperationDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,account: null == account ? _self.account : account // ignore: cast_nullable_to_non_nullable
@@ -319,7 +323,9 @@ as int,placeId: null == placeId ? _self.placeId : placeId // ignore: cast_nullab
 as int,resultId: freezed == resultId ? _self.resultId : resultId // ignore: cast_nullable_to_non_nullable
 as int?,seriesId: null == seriesId ? _self.seriesId : seriesId // ignore: cast_nullable_to_non_nullable
 as int,entryId: null == entryId ? _self.entryId : entryId // ignore: cast_nullable_to_non_nullable
-as int,chronos: freezed == chronos ? _self._chronos : chronos // ignore: cast_nullable_to_non_nullable
+as int,itemId: freezed == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
+as int?,heatId: freezed == heatId ? _self.heatId : heatId // ignore: cast_nullable_to_non_nullable
+as int?,chronos: freezed == chronos ? _self._chronos : chronos // ignore: cast_nullable_to_non_nullable
 as List<int?>?,mark: freezed == mark ? _self.mark : mark // ignore: cast_nullable_to_non_nullable
 as String?,code: freezed == code ? _self.code : code // ignore: cast_nullable_to_non_nullable
 as String?,state: null == state ? _self.state : state // ignore: cast_nullable_to_non_nullable
